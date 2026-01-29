@@ -1,0 +1,105 @@
+CREATE EXTENSION
+CREATE EXTENSION
+CREATE EXTENSION
+psql:/timeql_test.sql:11: NOTICE:  table "users" does not exist, skipping
+DROP TABLE
+CREATE TABLE
+psql:/timeql_test.sql:21: NOTICE:  Created history table public.users_history with TSRANGE and GiST index
+ create_history_table 
+----------------------
+ 
+(1 row)
+
+psql:/timeql_test.sql:22: NOTICE:  trigger "users_insert_trigger" for relation "public.users" does not exist, skipping
+psql:/timeql_test.sql:22: NOTICE:  trigger "users_update_trigger" for relation "public.users" does not exist, skipping
+psql:/timeql_test.sql:22: NOTICE:  trigger "users_delete_trigger" for relation "public.users" does not exist, skipping
+psql:/timeql_test.sql:22: NOTICE:  Disabled temporal tracking for public.users
+psql:/timeql_test.sql:22: NOTICE:  Enabled temporal tracking for public.users
+ enable_temporal 
+-----------------
+ 
+(1 row)
+
+INSERT 0 2
+ pg_sleep 
+----------
+ 
+(1 row)
+
+UPDATE 1
+ pg_sleep 
+----------
+ 
+(1 row)
+
+UPDATE 1
+ pg_sleep 
+----------
+ 
+(1 row)
+
+DELETE 1
+                   label                   
+-------------------------------------------
+ Alice state 2 seconds ago (using tql_at):
+(1 row)
+
+                  id                  | name  |       email       | balance |         created_at         |                        valid_period                         | version | operation 
+--------------------------------------+-------+-------------------+---------+----------------------------+-------------------------------------------------------------+---------+-----------
+ bfe218dc-9dab-4a4f-9e9d-f8bc19d376a7 | Alice | alice@example.com |    1200 | 2026-01-29 22:16:43.802732 | ["2026-01-29 22:16:44.811391","2026-01-29 22:16:45.827509") |       2 | UPDATE
+ 01d21475-1d0d-4c66-ae88-d1ae692e727c | Bob   | bob@example.com   |     500 | 2026-01-29 22:16:43.802732 | ["2026-01-29 22:16:43.802732","2026-01-29 22:16:46.842521") |       1 | DELETE
+(2 rows)
+
+                              label                               
+------------------------------------------------------------------
+ All changes to Alice in the last 10 seconds (using tql_between):
+(1 row)
+
+                  id                  | name  |         email         | balance |         created_at         |                        valid_period                         | version | operation 
+--------------------------------------+-------+-----------------------+---------+----------------------------+-------------------------------------------------------------+---------+-----------
+ bfe218dc-9dab-4a4f-9e9d-f8bc19d376a7 | Alice | alice.new@example.com |    1200 | 2026-01-29 22:16:43.802732 | ["2026-01-29 22:16:45.827509",)                             |       3 | UPDATE
+ bfe218dc-9dab-4a4f-9e9d-f8bc19d376a7 | Alice | alice@example.com     |    1200 | 2026-01-29 22:16:43.802732 | ["2026-01-29 22:16:44.811391","2026-01-29 22:16:45.827509") |       2 | UPDATE
+ bfe218dc-9dab-4a4f-9e9d-f8bc19d376a7 | Alice | alice@example.com     |    1000 | 2026-01-29 22:16:43.802732 | ["2026-01-29 22:16:43.802732","2026-01-29 22:16:44.811391") |       1 | INSERT
+ 01d21475-1d0d-4c66-ae88-d1ae692e727c | Bob   | bob@example.com       |     500 | 2026-01-29 22:16:43.802732 | ["2026-01-29 22:16:43.802732","2026-01-29 22:16:46.842521") |       1 | DELETE
+(4 rows)
+
+                    label                    
+---------------------------------------------
+ Restoring Alice to state 1.5 seconds ago...
+(1 row)
+
+ restore_at 
+------------
+ 
+(1 row)
+
+        label         
+----------------------
+ Alice after restore:
+(1 row)
+
+                  id                  | name  |       email       | balance |         created_at         
+--------------------------------------+-------+-------------------+---------+----------------------------
+ bfe218dc-9dab-4a4f-9e9d-f8bc19d376a7 | Alice | alice@example.com |    1200 | 2026-01-29 22:16:43.802732
+(1 row)
+
+psql:/timeql_test.sql:59: NOTICE:  Disabled temporal tracking for public.users
+ disable_temporal 
+------------------
+ 
+(1 row)
+
+UPDATE 1
+                               label                               
+-------------------------------------------------------------------
+ Confirming no new history was recorded during Alice balance jump:
+(1 row)
+
+ version | balance |                        valid_period                         
+---------+---------+-------------------------------------------------------------
+       4 |    1200 | ["2026-01-29 22:16:46.852779",)
+       3 |    1200 | ["2026-01-29 22:16:45.827509","2026-01-29 22:16:46.852779")
+       2 |    1200 | ["2026-01-29 22:16:44.811391","2026-01-29 22:16:45.827509")
+       1 |    1000 | ["2026-01-29 22:16:43.802732","2026-01-29 22:16:44.811391")
+(4 rows)
+

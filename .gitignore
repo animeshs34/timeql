@@ -1,0 +1,17 @@
+# PostgreSQL build artifacts
+*.o
+*.so
+*.bc
+*.sql.in
+results/
+regression.diffs
+regression.out
+tmp_check/
+log/
+
+# Docker
+.docker/
+docker-compose.override.yml
+
+# OS
+.DS_Store
